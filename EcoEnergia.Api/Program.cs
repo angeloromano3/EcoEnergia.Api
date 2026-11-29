@@ -12,6 +12,7 @@ builder.Services.AddScoped<EcoEnergia.Api.Services.IUnidadeService, EcoEnergia.A
 
 builder.Services.AddScoped<EcoEnergia.Api.Services.IDispositivoService, EcoEnergia.Api.Services.DispositivoService>();
 builder.Services.AddScoped<EcoEnergia.Api.Services.IConsumoService, EcoEnergia.Api.Services.ConsumoService>();
+builder.Services.AddScoped<EcoEnergia.Api.Services.IMetaService, EcoEnergia.Api.Services.MetaService>();
 builder.Services.AddControllers(); builder.Services.AddOpenApi();
 
 var app = builder.Build();
