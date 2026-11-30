@@ -12,6 +12,9 @@ namespace EcoEnergia.Api.Services
             int pagina, int tamanho, long? unidadeId = null, bool? pendentes = null);
         Task<AlertaViewModel?> BuscarPorIdAsync(long id);
         Task<AlertaViewModel?> ResolverAsync(long id);
+
+        // Chamado pelo POST de consumo: soma na meta e cria o alerta se estourar
+        Task VerificarMetaAsync(long dispositivoId, DateTime dataMedicao, decimal kwh);
     }
 
     public class AlertaService : IAlertaService
@@ -80,6 +83,55 @@ namespace EcoEnergia.Api.Services
             await _context.SaveChangesAsync();
 
             return ParaViewModel(alerta);
+
+        }
+
+        // Alerta automático: soma o consumo na meta do mês e, se passar do limite,
+        // marca a meta como ESTOURADA e cria um alerta pendente (se ainda não houver um)
+        public async Task VerificarMetaAsync(long dispositivoId, DateTime dataMedicao, decimal kwh)
+        {
+            // 1. Acha a unidade do dispositivo
+            var dispositivo = await _context.Dispositivos
+                .AsNoTracking()
+                .FirstOrDefaultAsync(d => d.Id == dispositivoId);
+            if (dispositivo == null) return;
+
+            // 2. Acha a meta da unidade no mês e ano da medição
+            var meta = await _context.Metas.FirstOrDefaultAsync(m =>
+                m.UnidadeId == dispositivo.UnidadeId &&
+                m.Mes == dataMedicao.Month &&
+                m.Ano == dataMedicao.Year);
+            if (meta == null) return; // sem meta no mês, não tem o que verificar
+
+            // 3. Soma o consumo no acumulado da meta
+            meta.KwhAcumulado += kwh;
+
+            // 4. Passou do limite: marca a meta e cria o alerta
+            if (meta.KwhAcumulado > meta.MetaMaxKwh)
+            {
+                meta.Status = "ESTOURADA";
+
+                // Só cria alerta novo se a unidade não tiver nenhum pendente
+                var jaTemPendente = await _context.Alertas.AnyAsync(a =>
+                    a.UnidadeId == meta.UnidadeId && a.Resolucao == "P");
+
+                if (!jaTemPendente)
+                {
+                    _context.Alertas.Add(new AlertaIncidente
+                    {
+                        UnidadeId = meta.UnidadeId,
+                        DispositivoId = dispositivoId,
+                        // Data da medição, para o alerta cair no mesmo mês da meta
+                        DataAlerta = dataMedicao,
+                        Severidade = "ALTA",
+                        Motivo = $"Consumo de {meta.KwhAcumulado:0.##} kWh ultrapassou a meta de {meta.MetaMaxKwh:0.##} kWh em {meta.Mes:00}/{meta.Ano}.",
+                        Resolucao = "P"
+                    });
+                }
+            }
+
+            // Salva a meta e o alerta juntos
+            await _context.SaveChangesAsync();
         }
 
         // Converte o Model (tabela) no ViewModel (o que a API devolve)
