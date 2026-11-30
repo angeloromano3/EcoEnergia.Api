@@ -33,16 +33,19 @@ namespace EcoEnergia.Api.Services
     {
         private readonly AppDbContext _context;
         private readonly IConfiguration _config;
+        private readonly IAlertaService _alertaService;
 
         private const decimal TarifaProvisoria = 0.85m;
         private const decimal ValorMaximoBanco = 99999999.99m;
 
         public ConsumoService(
             AppDbContext context,
-            IConfiguration config)
+            IConfiguration config,
+            IAlertaService alertaService)
         {
             _context = context;
             _config = config;
+            _alertaService = alertaService;
         }
 
         // Listagem paginada com filtro opcional.
@@ -118,15 +121,22 @@ namespace EcoEnergia.Api.Services
                 Processado = "S"
             };
 
+            // Consumo e atualização da meta/alerta na mesma transação:
+            // se algo falhar, nada fica salvo pela metade
+            await using var transacao =
+                await _context.Database.BeginTransactionAsync();
+
             _context.Consumos.Add(consumo);
 
             await _context.SaveChangesAsync();
 
-            // TODO - Integração com a Parte 3:
-            // Chamar VerificarMetaAsync após definir
-            // a interface do serviço de alertas.
-            // Coordenar a persistência em uma transação
-            // para evitar atualizações parciais.
+            // Alerta automático (Parte 3): soma na meta e cria o alerta se passar do limite
+            await _alertaService.VerificarMetaAsync(
+                consumo.DispositivoId,
+                consumo.DataMedicao,
+                consumo.KwhConsumido);
+
+            await transacao.CommitAsync();
 
             return ParaViewModel(consumo);
         }
