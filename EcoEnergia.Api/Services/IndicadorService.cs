@@ -22,7 +22,7 @@ namespace EcoEnergia.Api.Services
         // Devolve null se a unidade não existir
         public async Task<IndicadorViewModel?> CalcularAsync(long unidadeId, int mes, int ano)
         {
-            var unidadeExiste = await _context.Unidades.AnyAsync(u => u.Id == unidadeId);
+            var unidadeExiste = await _context.Unidades.CountAsync(u => u.Id == unidadeId) > 0;
             if (!unidadeExiste) return null;
 
             // Intervalo do mês consultado: do dia 1 até antes do dia 1 do mês seguinte

@@ -93,17 +93,19 @@ namespace EcoEnergia.Api.Services
 
         // Regras de negócio: a unidade existe e só pode ter UMA meta por mês/ano
         // (idIgnorar = id da própria meta no PUT, para ela não conflitar consigo mesma)
+        // Obs.: usa CountAsync(...) > 0 porque o Oracle da FIAP não aceita o SQL do AnyAsync
         private async Task ValidarAsync(MetaInputViewModel input, long idIgnorar)
         {
-            var unidadeExiste = await _context.Unidades.AnyAsync(u => u.Id == input.UnidadeId);
+            var unidadeExiste = await _context.Unidades
+                .CountAsync(u => u.Id == input.UnidadeId) > 0;
             if (!unidadeExiste)
                 throw new InvalidOperationException("Unidade não encontrada.");
 
-            var duplicada = await _context.Metas.AnyAsync(m =>
+            var duplicada = await _context.Metas.CountAsync(m =>
                 m.UnidadeId == input.UnidadeId &&
                 m.Mes == input.Mes &&
                 m.Ano == input.Ano &&
-                m.Id != idIgnorar);
+                m.Id != idIgnorar) > 0;
 
             if (duplicada)
                 throw new InvalidOperationException(

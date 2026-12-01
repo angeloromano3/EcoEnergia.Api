@@ -83,7 +83,6 @@ namespace EcoEnergia.Api.Services
             await _context.SaveChangesAsync();
 
             return ParaViewModel(alerta);
-
         }
 
         // Alerta automático: soma o consumo na meta do mês e, se passar do limite,
@@ -112,8 +111,9 @@ namespace EcoEnergia.Api.Services
                 meta.Status = "ESTOURADA";
 
                 // Só cria alerta novo se a unidade não tiver nenhum pendente
-                var jaTemPendente = await _context.Alertas.AnyAsync(a =>
-                    a.UnidadeId == meta.UnidadeId && a.Resolucao == "P");
+                // (CountAsync(...) > 0 porque o Oracle da FIAP não aceita o SQL do AnyAsync)
+                var jaTemPendente = await _context.Alertas.CountAsync(a =>
+                    a.UnidadeId == meta.UnidadeId && a.Resolucao == "P") > 0;
 
                 if (!jaTemPendente)
                 {

@@ -14,8 +14,11 @@ namespace EcoEnergia.Api.ViewModels
         [Range(2020, 2100, ErrorMessage = "O ano deve estar entre 2020 e 2100.")]
         public int Ano { get; set; }
 
-        [Range(typeof(decimal), "0.01", "999999999", ErrorMessage = "A meta máxima deve ser maior que zero.")]
-        public decimal MetaMaxKwh { get; set; }
+        [Range(typeof(decimal), "0.01", "999999999",
+            ParseLimitsInInvariantCulture = true,
+            ConvertValueInInvariantCulture = true,
+            ErrorMessage = "A meta máxima deve ser maior que zero.")]
+          public decimal MetaMaxKwh { get; set; }
     }
 
     // Saída: o que a API devolve
