@@ -18,5 +18,18 @@ namespace EcoEnergia.Api.Data
         public DbSet<MetaEnergia> Metas { get; set; }
         public DbSet<AlertaIncidente> Alertas { get; set; }
         public DbSet<Usuario> Usuarios { get; set; }
+
+        // Usuário de teste criado pela migration SeedAdmin (HasData).
+        // O hash BCrypt é fixo de propósito: se fosse gerado aqui, mudaria a cada
+        // Add-Migration e o EF criaria migrations "fantasma". Senha de teste: Admin@123
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity<Usuario>().HasData(new Usuario
+            {
+                NomeUsuario = "admin",
+                SenhaHash = "$2b$11$DOthS0l6sSz2w6Bjjnb5HuchKsve2P31MGtNnRCKSXotgElwdaQuy",
+                Ativo = "S"
+            });
+        }
     }
 }

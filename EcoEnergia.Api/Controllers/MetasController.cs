@@ -1,5 +1,6 @@
 ﻿using EcoEnergia.Api.Services;
 using EcoEnergia.Api.ViewModels;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EcoEnergia.Api.Controllers
@@ -34,10 +35,13 @@ namespace EcoEnergia.Api.Controllers
         public async Task<IActionResult> BuscarPorId(long id)
         {
             var meta = await _service.BuscarPorIdAsync(id);
-            return meta == null ? NotFound() : Ok(meta);
+            return meta == null
+                ? Problem(statusCode: 404, title: "Meta não encontrada.")
+                : Ok(meta);
         }
 
         // POST /api/metas
+        [Authorize]
         [HttpPost]
         public async Task<IActionResult> Criar([FromBody] MetaInputViewModel input)
         {
@@ -50,22 +54,25 @@ namespace EcoEnergia.Api.Controllers
             catch (InvalidOperationException ex)
             {
                 // Meta duplicada (mesma unidade, mês e ano) ou unidade inexistente
-                return BadRequest(new { mensagem = ex.Message });
+                return Problem(statusCode: 400, title: ex.Message);
             }
         }
 
         // PUT /api/metas/5
+        [Authorize]
         [HttpPut("{id}")]
         public async Task<IActionResult> Atualizar(long id, [FromBody] MetaInputViewModel input)
         {
             try
             {
                 var atualizada = await _service.AtualizarAsync(id, input);
-                return atualizada == null ? NotFound() : Ok(atualizada);
+                return atualizada == null
+                    ? Problem(statusCode: 404, title: "Meta não encontrada.")
+                    : Ok(atualizada);
             }
             catch (InvalidOperationException ex)
             {
-                return BadRequest(new { mensagem = ex.Message });
+                return Problem(statusCode: 400, title: ex.Message);
             }
         }
     }

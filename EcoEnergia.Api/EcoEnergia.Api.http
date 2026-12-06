@@ -1,6 +1,41 @@
 @EcoEnergia.Api_HostAddress = http://localhost:5109
 
-GET {{EcoEnergia.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+### 1) Login: devolve { "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbiIs...assinatura" }
+POST {{EcoEnergia.Api_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "usuario": "admin",
+  "senha": "Admin@123"
+}
 
 ###
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOi...
+
+### 2) GET é aberto (sem token)
+GET {{EcoEnergia.Api_HostAddress}}/api/unidades?pagina=1&tamanho=10
+Accept: application/json
+
+### 3) POST sem token -> 401
+POST {{EcoEnergia.Api_HostAddress}}/api/unidades
+Content-Type: application/json
+
+{ "nome": "Escola Teste", "estado": "MA", "cidade": "São Luís", "segmento": "Educação" }
+
+### 4) POST com token -> 201
+POST {{EcoEnergia.Api_HostAddress}}/api/unidades
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{ "nome": "Escola Teste", "estado": "MA", "cidade": "São Luís", "segmento": "Educação" }
+
+### 5) 400 de validação (com token)
+POST {{EcoEnergia.Api_HostAddress}}/api/unidades
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{ "nome": "", "estado": "MARANHAO", "cidade": "", "segmento": "" }
+
+### 6) 404 padronizado
+GET {{EcoEnergia.Api_HostAddress}}/api/unidades/999999
+Accept: application/json

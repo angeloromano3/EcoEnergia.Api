@@ -24,13 +24,15 @@ namespace EcoEnergia.Api.Controllers
             var anoConsulta = ano ?? DateTime.Now.Year;
 
             if (mesConsulta < 1 || mesConsulta > 12)
-                return BadRequest(new { mensagem = "O mês deve estar entre 1 e 12." });
+                return Problem(statusCode: 400, title: "O mês deve estar entre 1 e 12.");
 
             if (anoConsulta < 2020 || anoConsulta > 2100)
-                return BadRequest(new { mensagem = "O ano deve estar entre 2020 e 2100." });
+                return Problem(statusCode: 400, title: "O ano deve estar entre 2020 e 2100.");
 
             var indicadores = await _service.CalcularAsync(id, mesConsulta, anoConsulta);
-            return indicadores == null ? NotFound() : Ok(indicadores);
+            return indicadores == null
+                ? Problem(statusCode: 404, title: "Unidade não encontrada.")
+                : Ok(indicadores);
         }
     }
 }
