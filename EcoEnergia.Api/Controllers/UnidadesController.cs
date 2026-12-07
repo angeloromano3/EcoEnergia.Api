@@ -1,5 +1,6 @@
 ﻿using EcoEnergia.Api.Services;
 using EcoEnergia.Api.ViewModels;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EcoEnergia.Api.Controllers
@@ -34,10 +35,13 @@ namespace EcoEnergia.Api.Controllers
         public async Task<IActionResult> BuscarPorId(long id)
         {
             var unidade = await _service.BuscarPorIdAsync(id);
-            return unidade == null ? NotFound() : Ok(unidade);
+            return unidade == null
+                ? Problem(statusCode: 404, title: "Unidade não encontrada.")
+                : Ok(unidade);
         }
 
         // POST /api/unidades
+        [Authorize]
         [HttpPost]
         public async Task<IActionResult> Criar([FromBody] UnidadeInputViewModel input)
         {
@@ -47,19 +51,25 @@ namespace EcoEnergia.Api.Controllers
         }
 
         // PUT /api/unidades/5
+        [Authorize]
         [HttpPut("{id}")]
         public async Task<IActionResult> Atualizar(long id, [FromBody] UnidadeInputViewModel input)
         {
             var atualizada = await _service.AtualizarAsync(id, input);
-            return atualizada == null ? NotFound() : Ok(atualizada);
+            return atualizada == null
+                ? Problem(statusCode: 404, title: "Unidade não encontrada.")
+                : Ok(atualizada);
         }
 
         // DELETE /api/unidades/5
+        [Authorize]
         [HttpDelete("{id}")]
         public async Task<IActionResult> Remover(long id)
         {
             var removida = await _service.RemoverAsync(id);
-            return removida ? NoContent() : NotFound();
+            return removida
+                ? NoContent()
+                : Problem(statusCode: 404, title: "Unidade não encontrada.");
         }
     }
 }

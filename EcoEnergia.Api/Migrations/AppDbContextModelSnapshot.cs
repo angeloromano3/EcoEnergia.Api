@@ -261,6 +261,14 @@ namespace EcoEnergia.Api.Migrations
                     b.HasKey("NomeUsuario");
 
                     b.ToTable("TB_ECO_USUARIO");
+
+                    b.HasData(
+                        new
+                        {
+                            NomeUsuario = "admin",
+                            Ativo = "S",
+                            SenhaHash = "$2b$11$DOthS0l6sSz2w6Bjjnb5HuchKsve2P31MGtNnRCKSXotgElwdaQuy"
+                        });
                 });
 
             modelBuilder.Entity("EcoEnergia.Api.Models.AlertaIncidente", b =>

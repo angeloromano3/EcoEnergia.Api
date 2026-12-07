@@ -17,9 +17,16 @@ No Visual Studio: botão direito no projeto **EcoEnergia.Api** → **Manage User
 {
   "ConnectionStrings": {
     "OracleFIAP": "User Id=rmSEU_RM;Password=SUA_SENHA;Data Source=oracle.fiap.com.br:1521/ORCL"
+  },
+  "Jwt": {
+    "Key": "uma-chave-bem-grande-com-pelo-menos-32-caracteres",
+    "Issuer": "EcoEnergia.Api",
+    "Audience": "EcoEnergia.Api"
   }
 }
 ```
+
+A `Jwt:Key` precisa ter **no mínimo 32 caracteres** (o valor pode ser qualquer um, cada um pode ter a sua). Sem a seção `Jwt` a API não inicia e mostra qual campo faltou.
 
 A senha fica fora do projeto e nunca vai para o GitHub.
 
@@ -37,55 +44,85 @@ Update-Database
 Rodando o contêiner por fora do Visual Studio, passe a conexão por variável de ambiente:
 
 ```
-docker run -p 8080:8080 -e ConnectionStrings__OracleFIAP="User Id=...;Password=...;Data Source=..." ecoenergia-api
+docker run -p 8080:8080 -e ConnectionStrings__OracleFIAP="User Id=...;Password=...;Data Source=..." -e Jwt__Key="sua-chave-com-32-caracteres-ou-mais" -e Jwt__Issuer="EcoEnergia.Api" -e Jwt__Audience="EcoEnergia.Api" ecoenergia-api
 ```
 
 ## Insomnia
 - A coleção oficial fica no card **INSOMNIA** do Trello (baixe o anexo e importe).
 - `base_url` = `http://localhost:8080/api`
 - Em Preferences → General → Request / Response, desmarque **Validate certificates**.
+- Crie a requisição **Login** (`POST {{ _.base_url }}/auth/login`, Body JSON `{ "usuario": "admin", "senha": "Admin@123" }`).
+- Nas requisições protegidas (POST, PUT, DELETE): aba **Auth → Bearer Token** → no campo TOKEN digite `response`, escolha **Response → Body Attribute**, requisição **Login** e filtro `$.token`. Assim o token é reenviado sozinho (rode o Login de novo quando expirar, 2 h).
+- A variável antiga `senha_api` do Base Environment não é mais usada.
+
+## Autenticação (JWT)
+Só **login** (não existe cadastro/edição de usuário). Os **GET são abertos**; **POST, PUT e DELETE exigem token**.
+
+| Método | Rota | Descrição |
+|---|---|---|
+| POST | /api/auth/login | Recebe `{ "usuario": "...", "senha": "..." }` e devolve `{ "token": "..." }` (401 se errado) |
+
+Usuário de teste (criado pela migration `SeedAdmin`): **admin** / **Admin@123**. Rode `Update-Database` para criá-lo.
+
+Chamada protegida: envie o cabeçalho `Authorization: Bearer <token>`. Sem token (ou token inválido/expirado) a resposta é **401**.
+
+## Formato padrão de erro
+Todo erro (400, 401, 403, 404, 409 e 500) volta como JSON `ProblemDetails`:
+
+```json
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Unidade não encontrada.",
+  "status": 404,
+  "traceId": "00-abc123..."
+}
+```
+- **400 de validação** traz também o campo `errors` (lista de mensagens por campo).
+- **500** nunca mostra stack trace nem mensagem interna: o detalhe fica só no log do servidor (use o `traceId` para achar).
 
 ## Endpoints
+
+🔒 = exige token JWT.
 
 ### Unidades
 | Método | Rota | Descrição |
 |---|---|---|
 | GET | /api/unidades?pagina=1&tamanho=10 | Lista paginada |
 | GET | /api/unidades/{id} | Busca por id |
-| POST | /api/unidades | Cria |
-| PUT | /api/unidades/{id} | Atualiza |
-| DELETE | /api/unidades/{id} | Remove |
+| POST | /api/unidades | Cria 🔒 |
+| PUT | /api/unidades/{id} | Atualiza 🔒 |
+| DELETE | /api/unidades/{id} | Remove 🔒 |
 
 ### Dispositivos
 | Método | Rota | Descrição |
 |---|---|---|
 | GET | /api/dispositivos?pagina=1&tamanho=10 | Lista paginada |
 | GET | /api/dispositivos/{id} | Busca por id |
-| POST | /api/dispositivos | Cria (a unidade precisa existir) |
-| PUT | /api/dispositivos/{id} | Atualiza |
-| DELETE | /api/dispositivos/{id} | Remove |
+| POST | /api/dispositivos | Cria (a unidade precisa existir) 🔒 |
+| PUT | /api/dispositivos/{id} | Atualiza 🔒 |
+| DELETE | /api/dispositivos/{id} | Remove 🔒 |
 
 ### Consumos
 | Método | Rota | Descrição |
 |---|---|---|
 | GET | /api/consumos?pagina=1&tamanho=10&dispositivoId=1 | Lista paginada (filtro por dispositivo opcional) |
 | GET | /api/consumos/{id} | Busca por id |
-| POST | /api/consumos | Registra consumo (calcula o custo e verifica a meta) |
+| POST | /api/consumos | Registra consumo (calcula o custo e verifica a meta) 🔒 |
 
 ### Metas
 | Método | Rota | Descrição |
 |---|---|---|
 | GET | /api/metas?pagina=1&tamanho=10 | Lista paginada |
 | GET | /api/metas/{id} | Busca por id |
-| POST | /api/metas | Cria (uma meta por unidade por mês/ano) |
-| PUT | /api/metas/{id} | Atualiza |
+| POST | /api/metas | Cria (uma meta por unidade por mês/ano) 🔒 |
+| PUT | /api/metas/{id} | Atualiza 🔒 |
 
 ### Alertas
 | Método | Rota | Descrição |
 |---|---|---|
 | GET | /api/alertas?pagina=1&tamanho=10 | Lista paginada |
 | GET | /api/alertas/{id} | Busca por id |
-| PUT | /api/alertas/{id}/resolver | Marca o alerta como resolvido |
+| PUT | /api/alertas/{id}/resolver | Marca o alerta como resolvido 🔒 |
 
 ### Indicadores
 | Método | Rota | Descrição |

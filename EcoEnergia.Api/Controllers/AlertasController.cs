@@ -1,4 +1,5 @@
 ﻿using EcoEnergia.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EcoEnergia.Api.Controllers
@@ -36,15 +37,20 @@ namespace EcoEnergia.Api.Controllers
         public async Task<IActionResult> BuscarPorId(long id)
         {
             var alerta = await _service.BuscarPorIdAsync(id);
-            return alerta == null ? NotFound() : Ok(alerta);
+            return alerta == null
+                ? Problem(statusCode: 404, title: "Alerta não encontrado.")
+                : Ok(alerta);
         }
 
         // PUT /api/alertas/5/resolver
+        [Authorize]
         [HttpPut("{id}/resolver")]
         public async Task<IActionResult> Resolver(long id)
         {
             var resolvido = await _service.ResolverAsync(id);
-            return resolvido == null ? NotFound() : Ok(resolvido);
+            return resolvido == null
+                ? Problem(statusCode: 404, title: "Alerta não encontrado.")
+                : Ok(resolvido);
         }
     }
 }

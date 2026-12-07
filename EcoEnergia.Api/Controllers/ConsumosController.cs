@@ -1,5 +1,6 @@
 ﻿using EcoEnergia.Api.Services;
 using EcoEnergia.Api.ViewModels;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EcoEnergia.Api.Controllers
@@ -69,6 +70,7 @@ namespace EcoEnergia.Api.Controllers
         }
 
         // POST: /api/consumos
+        [Authorize]
         [HttpPost]
         public async Task<IActionResult> Criar(
             [FromBody] ConsumoInputViewModel input)

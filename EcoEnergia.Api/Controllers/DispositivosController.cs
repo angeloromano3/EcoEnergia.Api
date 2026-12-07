@@ -1,5 +1,6 @@
 ﻿using EcoEnergia.Api.Services;
 using EcoEnergia.Api.ViewModels;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EcoEnergia.Api.Controllers
@@ -58,6 +59,7 @@ namespace EcoEnergia.Api.Controllers
         }
 
         // POST: /api/dispositivos
+        [Authorize]
         [HttpPost]
         public async Task<IActionResult> Criar(
             [FromBody] DispositivoInputViewModel input)
@@ -80,6 +82,7 @@ namespace EcoEnergia.Api.Controllers
         }
 
         // PUT: /api/dispositivos/1
+        [Authorize]
         [HttpPut("{id}")]
         public async Task<IActionResult> Atualizar(
             long id,
@@ -114,6 +117,7 @@ namespace EcoEnergia.Api.Controllers
         }
 
         // DELETE: /api/dispositivos/1
+        [Authorize]
         [HttpDelete("{id}")]
         public async Task<IActionResult> Remover(long id)
         {
