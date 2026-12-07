@@ -80,8 +80,6 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-app.UseHttpsRedirection();
-
 // primeiro descobre QUEM é (token), depois decide o que PODE fazer
 app.UseAuthentication();
 app.UseAuthorization();
