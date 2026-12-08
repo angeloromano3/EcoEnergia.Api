@@ -15,6 +15,9 @@ namespace EcoEnergia.Api.Tests.Controllers
         [Fact]
         public async Task Get_IndicadoresDaUnidade_DeveRetornar200()
         {
+            // Cadastrar unidade exige token (Parte 4): faz login antes
+            await TestHelpers.AutenticarAsync(_client);
+
             // Indicadores precisam de uma unidade existente: cadastra uma antes
             var nova = new UnidadeInputViewModel
             {

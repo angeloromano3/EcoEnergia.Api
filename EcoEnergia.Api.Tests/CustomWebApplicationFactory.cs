@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace EcoEnergia.Api.Tests
 {
@@ -18,8 +19,10 @@ namespace EcoEnergia.Api.Tests
         {
             builder.UseEnvironment("Testing");
 
-            // Quando a Parte 4 (JWT) entrar, a chave fica disponível aqui pros testes
+            // Valores de JWT só pros testes (na API real eles ficam nos User Secrets)
             builder.UseSetting("Jwt:Key", "chave-de-teste-ecoenergia-com-mais-de-32-caracteres");
+            builder.UseSetting("Jwt:Issuer", "EcoEnergia.Api");
+            builder.UseSetting("Jwt:Audience", "EcoEnergia.Api");
 
             builder.ConfigureServices(services =>
             {
@@ -32,6 +35,15 @@ namespace EcoEnergia.Api.Tests
                 services.AddDbContext<AppDbContext>(options =>
                     options.UseInMemoryDatabase(_nomeBanco));
             });
+        }
+
+        // Cria o banco em memória já com os dados do HasData (usuário admin da migration SeedAdmin)
+        protected override IHost CreateHost(IHostBuilder builder)
+        {
+            var host = base.CreateHost(builder);
+            using var scope = host.Services.CreateScope();
+            scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.EnsureCreated();
+            return host;
         }
     }
 
