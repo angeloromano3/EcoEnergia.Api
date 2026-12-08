@@ -30,3 +30,6 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+// Necessário pro projeto de testes (WebApplicationFactory) enxergar o Program
+public partial class Program { }
